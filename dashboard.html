@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard Financeiro - Carteira Francisco</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f4f6f9;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+    }
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-around;
+    }
+    .chart-container, .line-container {
+      width: 45%;
+      margin: 20px 0;
+      background: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .line-container {
+      width: 90%;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    th, td {
+      padding: 10px;
+      text-align: center;
+      border-bottom: 1px solid #ddd;
+    }
+    th {
+      background: #2c3e50;
+      color: #fff;
+    }
+    tr:hover {
+      background: #f1f1f1;
+    }
+    .filters {
+      text-align: center;
+      margin: 20px;
+    }
+    select {
+      padding: 8px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <h1>📊 Dashboard Financeiro - Carteira Francisco</h1>
+
+  <div class="filters">
+    <label for="filter">Filtrar por classe: </label>
+    <select id="filter">
+      <option value="all">Todas</option>
+      <option value="Renda Fixa">Renda Fixa</option>
+      <option value="Ações">Ações</option>
+      <option value="ETF">ETF</option>
+      <option value="Imóveis">Imóveis</option>
+      <option value="Caixa">Caixa</option>
+    </select>
+  </div>
+
+  <div class="container">
+    <div class="chart-container">
+      <canvas id="allocationChart"></canvas>
+    </div>
+    <div class="chart-container">
+      <canvas id="incomeChart"></canvas>
+    </div>
+  </div>
+
+  <div class="line-container">
+    <canvas id="growthChart"></canvas>
+  </div>
+
+  <script>
+    const labels = ['Renda Fixa', 'Ações', 'ETF', 'Imóveis', 'Caixa'];
+    const allocationData = [2500, 3500, 500, 3000, 500];
+    const incomeData = [13777.5, 23685, 412.5, 21090, 3465];
+
+    // Gráfico de Alocação
+    const ctx1 = document.getElementById('allocationChart').getContext('2d');
+    const allocationChart = new Chart(ctx1, {
+      type: 'pie',
+      data: {
+        labels: labels,
+        datasets: [{
+          data: allocationData,
+          backgroundColor: ['#3498db','#e74c3c','#9b59b6','#2ecc71','#f1c40f']
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          title: {
+            display: true,
+            text: 'Distribuição da Carteira (R$)'
+          }
+        }
+      }
+    });
+
+    // Gráfico de Receita Mensal
+    const ctx2 = document.getElementById('incomeChart').getContext('2d');
+    const incomeChart = new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Receita Líquida Mensal (R$)',
+          data: incomeData,
+          backgroundColor: '#27ae60'
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          title: {
+            display: true,
+            text: 'Receita Mensal Líquida por Classe'
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true
+          }
+        }
+      }
+    });
+
+    // Gráfico de Crescimento Temporal (simulação)
+    const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    let portfolioGrowth = [];
+    let base = 10000; // valor inicial
+    for (let i = 0; i < months.length; i++) {
+      base += 31215; // reinvestimento de 50% da receita líquida mensal (~62.430/2)
+      portfolioGrowth.push(base);
+    }
+
+    const ctx3 = document.getElementById('growthChart').getContext('2d');
+    new Chart(ctx3, {
+      type: 'line',
+      data: {
+        labels: months,
+        datasets: [{
+          label: 'Evolução da Carteira (R$)',
+          data: portfolioGrowth,
+          borderColor: '#2980b9',
+          backgroundColor: 'rgba(41, 128, 185, 0.2)',
+          fill: true,
+          tension: 0.3
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          title: {
+            display: true,
+            text: 'Simulação de Crescimento da Carteira (12 meses)'
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                const value = context.raw;
+                // composição proporcional aproximada
+                const rf = (value * 0.25).toFixed(0);
+                const ac = (value * 0.35).toFixed(0);
+                const etf = (value * 0.05).toFixed(0);
+                const im = (value * 0.30).toFixed(0);
+                const cx = (value * 0.05).toFixed(0);
+                return [
+                  'Total: R$ ' + value.toLocaleString(),
+                  'Renda Fixa: R$ ' + rf,
+                  'Ações: R$ ' + ac,
+                  'ETF: R$ ' + etf,
+                  'Imóveis: R$ ' + im,
+                  'Caixa: R$ ' + cx
+                ];
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: false
+          }
+        }
+      }
+    });
+
+    // Filtro interativo
+    document.getElementById('filter').addEventListener('change', function() {
+      const selected = this.value;
+
+      if (selected === "all") {
+        allocationChart.data.labels = labels;
+        allocationChart.data.datasets[0].data = allocationData;
+        incomeChart.data.labels = labels;
+        incomeChart.data.datasets[0].data = incomeData;
+      } else {
+        const index = labels.indexOf(selected);
+        allocationChart.data.labels = [labels[index]];
+        allocationChart.data.datasets[0].data = [allocationData[index]];
+        incomeChart.data.labels = [labels[index]];
+        incomeChart.data.datasets[0].data = [incomeData[index]];
+      }
+
+      allocationChart.update();
+      incomeChart.update();
+    });
+  </script>
+</body>
+</html>
